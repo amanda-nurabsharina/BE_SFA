@@ -68,6 +68,7 @@ type Kiosk struct {
 	Phone         string     `gorm:"size:40" json:"phone"`
 	Address       string     `gorm:"size:255" json:"address"`
 	City          string     `gorm:"size:100" json:"city"`
+	Area          string     `gorm:"size:120" json:"area"`
 	CreditLimit   float64    `gorm:"default:50000000" json:"credit_limit"`
 	ARBalance     float64    `gorm:"default:0" json:"ar_balance"`
 	Latitude      float64    `json:"latitude"`

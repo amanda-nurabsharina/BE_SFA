@@ -104,12 +104,62 @@ func (h *MasterHandler) CreateKiosk(c *gin.Context) {
 		return
 	}
 	k.IsActive = true
+	if k.Code == "" {
+		var count int64
+		h.DB.Model(&models.Kiosk{}).Count(&count)
+		k.Code = fmt.Sprintf("KIO-%03d", count+1)
+	}
 	if err := h.DB.Create(&k).Error; err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "Kode kios sudah terdaftar"})
 		return
 	}
 	recordAudit(h.DB, c, "CREATE_KIOSK", "Kiosk", k.ID, "Menambah Master Kios "+k.Name)
 	c.JSON(http.StatusCreated, gin.H{"data": k})
+}
+
+func (h *MasterHandler) UpdateKiosk(c *gin.Context) {
+	var k models.Kiosk
+	if err := h.DB.First(&k, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Kios tidak ditemukan"})
+		return
+	}
+	var req struct {
+		Name        *string  `json:"name"`
+		OwnerName   *string  `json:"owner_name"`
+		Phone       *string  `json:"phone"`
+		City        *string  `json:"city"`
+		Area        *string  `json:"area"`
+		Address     *string  `json:"address"`
+		CreditLimit *float64 `json:"credit_limit"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if req.Name != nil {
+		k.Name = *req.Name
+	}
+	if req.OwnerName != nil {
+		k.OwnerName = *req.OwnerName
+	}
+	if req.Phone != nil {
+		k.Phone = *req.Phone
+	}
+	if req.City != nil {
+		k.City = *req.City
+	}
+	if req.Area != nil {
+		k.Area = *req.Area
+	}
+	if req.Address != nil {
+		k.Address = *req.Address
+	}
+	if req.CreditLimit != nil {
+		k.CreditLimit = *req.CreditLimit
+	}
+	h.DB.Save(&k)
+	recordAudit(h.DB, c, "UPDATE_KIOSK", "Kiosk", k.ID, "Memperbarui Master Kios "+k.Name)
+	c.JSON(http.StatusOK, gin.H{"data": k})
 }
 
 // --- Vendors ---
