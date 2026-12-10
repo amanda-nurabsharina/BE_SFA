@@ -120,6 +120,7 @@ func main() {
 			auth.GET("/accurate/config", accH.GetConfig)
 			auth.PUT("/accurate/config", middleware.RequireRoles(models.RoleDirektur, models.RoleAdmin), accH.UpdateConfig)
 			auth.POST("/accurate/sync", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), accH.TriggerSync)
+			auth.POST("/accurate/import-csv", middleware.RequireRoles(models.RoleDirektur, models.RoleAdmin), accH.ImportAccurate5CSV)
 			auth.GET("/accurate/logs", accH.ListSyncLogs)
 			auth.GET("/accurate/export-xml", accH.ExportAccurate5XML)
 
