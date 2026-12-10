@@ -23,9 +23,10 @@ type Config struct {
 	DBSSLMode       string
 	StorageDriver   string
 	StorageLocalDir string
-	PublicAPIURL    string
-	PublicWebURL    string
-	AccurateMode    string
+	PublicAPIURL     string
+	PublicWebURL     string
+	AccurateMode     string
+	AccurateAgentKey string
 }
 
 func Load() *Config {
@@ -56,9 +57,10 @@ func Load() *Config {
 		DBSSLMode:       getEnv("DB_SSLMODE", "disable"),
 		StorageDriver:   getEnv("STORAGE_DRIVER", "local"),
 		StorageLocalDir: getEnv("STORAGE_LOCAL_DIR", "./storage"),
-		PublicAPIURL:    strings.TrimRight(getEnv("PUBLIC_API_URL", "http://localhost:8080"), "/"),
-		PublicWebURL:    strings.TrimRight(getEnv("PUBLIC_WEB_URL", "http://localhost:3000"), "/"),
-		AccurateMode:    getEnv("ACCURATE_MODE", "mock"),
+		PublicAPIURL:     strings.TrimRight(getEnv("PUBLIC_API_URL", "http://localhost:8080"), "/"),
+		PublicWebURL:     strings.TrimRight(getEnv("PUBLIC_WEB_URL", "http://localhost:3000"), "/"),
+		AccurateMode:     getEnv("ACCURATE_MODE", "accurate_5_bridge"),
+		AccurateAgentKey: getEnv("ACCURATE_AGENT_KEY", "santani-acc5-agent-key-2026"),
 	}
 }
 

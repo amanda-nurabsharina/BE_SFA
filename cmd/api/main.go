@@ -63,18 +63,21 @@ func main() {
 	orderH := &handlers.OrderHandler{DB: db, Cfg: cfg}
 	finH := &handlers.FinanceHandler{DB: db, Cfg: cfg}
 	visitH := &handlers.VisitHandler{DB: db}
-	accH := &handlers.AccurateHandler{DB: db}
+	accH := &handlers.AccurateHandler{DB: db, Cfg: cfg}
 	relH := &handlers.ReleaseHandler{DB: db, Cfg: cfg}
 	repH := &handlers.ReportHandler{DB: db}
 
 	api := r.Group("/api/v1")
 	{
-		// Public Auth & Public APK Download (Zero-Setup Go-Live for Sales!)
+		// Public Auth, Public APK Download & Accurate 5 Sync Agent (X-Agent-Key)
 		api.POST("/auth/login", authH.Login)
 		api.POST("/auth/demo-switch", authH.SwitchRoleDemo)
 		api.GET("/releases/latest", relH.Latest)
 		api.GET("/releases/latest/download", relH.DownloadLatest)
 		api.GET("/releases/:id/download", relH.DownloadByID)
+		api.POST("/accurate/agent-push", accH.AgentPush)
+		api.GET("/accurate/agent-export-xml", accH.AgentExportXML)
+		api.GET("/accurate/csv-template/:entity", accH.DownloadCSVTemplate)
 
 		// Protected routes
 		auth := api.Group("")
