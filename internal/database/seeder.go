@@ -53,6 +53,17 @@ func Seed(db *gorm.DB) {
 	}
 	db.Create(&products)
 
+	// Seed PriceHistory & StockMutation so Riwayat Harga & HPP + Log Mutasi Stok look rich immediately
+	db.Create(&[]models.PriceHistory{
+		{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Source: "Atur Harga", OldSellPrice: 760000, NewSellPrice: products[0].SellPrice, OldHPP: 585000, NewHPP: products[0].HPP, MarginPct: 23.6, ActorName: "Direktur (Super Admin)", Notes: "Penyesuaian HPP pabrik Cikande Batch #Nov-01 dan tarif jual Q4.", CreatedAt: now.AddDate(0, 0, -18)},
+		{ProductID: products[2].ID, ProductSKU: products[2].SKU, ProductName: products[2].Name, Source: "Atur Harga", OldSellPrice: 108000, NewSellPrice: products[2].SellPrice, OldHPP: 86000, NewHPP: products[2].HPP, MarginPct: 25.2, ActorName: "Direktur (Super Admin)", Notes: "Penyesuaian harga jual herbisida menjelang musim tanam.", CreatedAt: now.AddDate(0, 0, -11)},
+		{ProductID: products[4].ID, ProductSKU: products[4].SKU, ProductName: products[4].Name, Source: "Restock Gudang", OldSellPrice: products[4].SellPrice, NewSellPrice: products[4].SellPrice, OldHPP: 175000, NewHPP: products[4].HPP, MarginPct: 24.5, ActorName: "Admin Operasional", Notes: "Update HPP bahan aktif sesuai faktur batch #Nov-02.", CreatedAt: now.AddDate(0, 0, -7)},
+	})
+	db.Create(&[]models.StockMutation{
+		{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, MutationType: "restock", QtyChange: 80, StockBefore: 65, StockAfter: 145, BatchHPP: products[0].HPP, ReferenceNo: "DO Pabrik Cikande #Nov-01", ActorName: "Admin Operasional", CreatedAt: now.AddDate(0, 0, -14)},
+		{ProductID: products[3].ID, ProductSKU: products[3].SKU, ProductName: products[3].Name, MutationType: "restock", QtyChange: 100, StockBefore: 120, StockAfter: 220, BatchHPP: products[3].HPP, ReferenceNo: "DO Benih Subang #Nov-08", ActorName: "Admin Operasional", CreatedAt: now.AddDate(0, 0, -9)},
+	})
+
 	kiosks := []models.Kiosk{
 		{Code: "KIO-001", Name: "UD Tani Makmur Sejahtera", OwnerName: "H. Dedi Kurniawan", Phone: "0812-9001-2231", Address: "Jl. Raya Cilamaya No. 48, Karawang", City: "Karawang", Area: "Banten & Jawa Barat", CreditLimit: 80000000, ARBalance: 27100000, Latitude: -6.2654, Longitude: 107.5582, AssignedSales: budiID, AccurateID: "CUST-001", LastSyncedAt: &now, IsActive: true},
 		{Code: "KIO-002", Name: "Kios Sumber Pangan Cikande", OwnerName: "Ibu Yanti", Phone: "0815-1182-7740", Address: "Jl. Raya Serang KM 26, Cikande", City: "Serang", Area: "Banten & Jawa Barat", CreditLimit: 60000000, ARBalance: 17600000, Latitude: -6.1972, Longitude: 106.3694, AssignedSales: agusID, AccurateID: "CUST-002", LastSyncedAt: &now, IsActive: true},

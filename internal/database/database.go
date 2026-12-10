@@ -45,6 +45,8 @@ func Connect(cfg *config.Config) (*gorm.DB, error) {
 		&models.User{},
 		&models.Warehouse{},
 		&models.Product{},
+		&models.PriceHistory{},
+		&models.StockMutation{},
 		&models.Kiosk{},
 		&models.Vendor{},
 		&models.SalesOrder{},

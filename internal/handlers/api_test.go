@@ -28,7 +28,7 @@ func setupTestRouter(t *testing.T) (*gin.Engine, *gorm.DB, string) {
 		t.Fatalf("open sqlite memory: %v", err)
 	}
 	if err := db.AutoMigrate(
-		&models.User{}, &models.Warehouse{}, &models.Product{}, &models.Kiosk{},
+		&models.User{}, &models.Warehouse{}, &models.Product{}, &models.PriceHistory{}, &models.StockMutation{}, &models.Kiosk{},
 		&models.Vendor{}, &models.SalesOrder{}, &models.SalesOrderItem{}, &models.OrderPayment{},
 		&models.InvoiceAR{}, &models.CashCollection{}, &models.PayableAP{}, &models.PayablePayment{},
 		&models.SalesVisit{}, &models.AccurateConfig{}, &models.AccurateSyncLog{},

@@ -53,11 +53,42 @@ type Product struct {
 	MinStock      int       `gorm:"default:20" json:"min_stock"`
 	WarehouseID   uint      `json:"warehouse_id"`
 	WarehouseName string    `gorm:"size:120" json:"warehouse_name"`
-	AccurateID    string    `gorm:"size:80;index" json:"accurate_id"`
+	AccurateID    string     `gorm:"size:80;index" json:"accurate_id"`
 	LastSyncedAt  *time.Time `json:"last_synced_at"`
-	IsActive      bool      `gorm:"default:true" json:"is_active"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	IsActive      bool       `gorm:"default:true" json:"is_active"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+type PriceHistory struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	ProductID    uint      `gorm:"index;not null" json:"product_id"`
+	ProductSKU   string    `gorm:"size:60" json:"product_sku"`
+	ProductName  string    `gorm:"size:180" json:"product_name"`
+	Source       string    `gorm:"size:60" json:"source"` // Atur Harga | Restock Gudang
+	OldSellPrice float64   `json:"old_sell_price"`
+	NewSellPrice float64   `json:"new_sell_price"`
+	OldHPP       float64   `json:"old_hpp"`
+	NewHPP       float64   `json:"new_hpp"`
+	MarginPct    float64   `json:"margin_pct"`
+	ActorName    string    `gorm:"size:120" json:"actor_name"`
+	Notes        string    `gorm:"size:400" json:"notes"`
+	CreatedAt    time.Time `gorm:"index" json:"created_at"`
+}
+
+type StockMutation struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	ProductID    uint      `gorm:"index;not null" json:"product_id"`
+	ProductSKU   string    `gorm:"size:60" json:"product_sku"`
+	ProductName  string    `gorm:"size:180" json:"product_name"`
+	MutationType string    `gorm:"size:40" json:"mutation_type"` // restock | adjustment_out | opname
+	QtyChange    int       `json:"qty_change"`
+	StockBefore  int       `json:"stock_before"`
+	StockAfter   int       `json:"stock_after"`
+	BatchHPP     float64   `json:"batch_hpp"`
+	ReferenceNo  string    `gorm:"size:120" json:"reference_no"`
+	ActorName    string    `gorm:"size:120" json:"actor_name"`
+	CreatedAt    time.Time `gorm:"index" json:"created_at"`
 }
 
 type Kiosk struct {

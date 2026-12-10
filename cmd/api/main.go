@@ -91,6 +91,9 @@ func main() {
 			auth.GET("/products", masterH.ListProducts)
 			auth.POST("/products", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), masterH.CreateProduct)
 			auth.PATCH("/products/:id", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), masterH.UpdateProductStock)
+			auth.POST("/products/:id/restock", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), masterH.RestockProduct)
+			auth.POST("/products/:id/pricing", middleware.RequireRoles(models.RoleDirektur, models.RoleAdmin), masterH.UpdateProductPricing)
+			auth.GET("/inventory/history", masterH.ListInventoryHistory)
 
 			auth.GET("/kiosks", masterH.ListKiosks)
 			auth.POST("/kiosks", masterH.CreateKiosk)

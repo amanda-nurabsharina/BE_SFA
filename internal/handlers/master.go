@@ -85,6 +85,149 @@ func (h *MasterHandler) UpdateProductStock(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": p})
 }
 
+func (h *MasterHandler) RestockProduct(c *gin.Context) {
+	var p models.Product
+	if err := h.DB.First(&p, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Produk tidak ditemukan"})
+		return
+	}
+	var req struct {
+		MutationType string  `json:"mutation_type"` // restock | adjustment_out | opname
+		Qty          int     `json:"qty" binding:"required,min=1"`
+		BatchHPP     float64 `json:"batch_hpp"`
+		ReferenceNo  string  `json:"reference_no"`
+		CreateAP     bool    `json:"create_ap"`
+		VendorID     uint    `json:"vendor_id"`
+		DueDays      int     `json:"due_days"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	uName, _ := c.Get("user_name")
+	actor, _ := uName.(string)
+
+	stockBefore := p.Stock
+	qtyChange := req.Qty
+	switch req.MutationType {
+	case "adjustment_out":
+		qtyChange = -req.Qty
+		p.Stock = stockBefore - req.Qty
+		if p.Stock < 0 {
+			p.Stock = 0
+		}
+	case "opname":
+		qtyChange = req.Qty - stockBefore
+		p.Stock = req.Qty
+	default:
+		req.MutationType = "restock"
+		p.Stock = stockBefore + req.Qty
+	}
+
+	oldHPP := p.HPP
+	if req.BatchHPP > 0 && req.BatchHPP != p.HPP {
+		p.HPP = req.BatchHPP
+		marginPct := 0.0
+		if p.SellPrice > 0 {
+			marginPct = ((p.SellPrice - p.HPP) / p.SellPrice) * 100
+		}
+		h.DB.Create(&models.PriceHistory{
+			ProductID: p.ID, ProductSKU: p.SKU, ProductName: p.Name,
+			Source: "Restock Gudang", OldSellPrice: p.SellPrice, NewSellPrice: p.SellPrice,
+			OldHPP: oldHPP, NewHPP: p.HPP, MarginPct: marginPct,
+			ActorName: actor, Notes: req.ReferenceNo,
+		})
+	}
+	h.DB.Save(&p)
+
+	mut := models.StockMutation{
+		ProductID: p.ID, ProductSKU: p.SKU, ProductName: p.Name,
+		MutationType: req.MutationType, QtyChange: qtyChange,
+		StockBefore: stockBefore, StockAfter: p.Stock,
+		BatchHPP: p.HPP, ReferenceNo: req.ReferenceNo, ActorName: actor,
+	}
+	h.DB.Create(&mut)
+
+	// Optional auto-create PayableAP for supplier restock
+	if req.CreateAP && req.MutationType == "restock" {
+		vID := req.VendorID
+		if vID == 0 {
+			vID = 1
+		}
+		dueDays := req.DueDays
+		if dueDays <= 0 {
+			dueDays = 14
+		}
+		totalAP := float64(req.Qty) * p.HPP
+		approval := "auto"
+		if totalAP > 10000000 {
+			approval = "pending"
+		}
+		now := time.Now()
+		billNo := fmt.Sprintf("INV-RST-%s-%03d", now.Format("2006"), now.Unix()%1000)
+		h.DB.Create(&models.PayableAP{
+			BillNo: billNo, VendorID: vID, VendorType: "supplier", SourceLabel: "Restock Gudang",
+			ReferenceText: fmt.Sprintf("Stok: %s × %d (%s)", p.Name, req.Qty, req.ReferenceNo),
+			BillDate: now, DueDate: now.AddDate(0, 0, dueDays),
+			Amount: totalAP, PaidAmount: 0, Remaining: totalAP,
+			Status: "belum_lunas", ApprovalStatus: approval,
+		})
+	}
+
+	recordAudit(h.DB, c, "STOCK_MUTATION", "Product", p.SKU, fmt.Sprintf("%s %d %s (%s)", req.MutationType, req.Qty, p.Unit, req.ReferenceNo))
+	c.JSON(http.StatusOK, gin.H{"data": p, "mutation": mut})
+}
+
+func (h *MasterHandler) UpdateProductPricing(c *gin.Context) {
+	var p models.Product
+	if err := h.DB.First(&p, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Produk tidak ditemukan"})
+		return
+	}
+	var req struct {
+		HPP       float64 `json:"hpp" binding:"required,gt=0"`
+		SellPrice float64 `json:"sell_price" binding:"required,gt=0"`
+		Notes     string  `json:"notes"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	uName, _ := c.Get("user_name")
+	actor, _ := uName.(string)
+
+	oldSell := p.SellPrice
+	oldHPP := p.HPP
+	p.HPP = req.HPP
+	p.SellPrice = req.SellPrice
+	h.DB.Save(&p)
+
+	marginPct := 0.0
+	if p.SellPrice > 0 {
+		marginPct = ((p.SellPrice - p.HPP) / p.SellPrice) * 100
+	}
+	hist := models.PriceHistory{
+		ProductID: p.ID, ProductSKU: p.SKU, ProductName: p.Name,
+		Source: "Atur Harga", OldSellPrice: oldSell, NewSellPrice: p.SellPrice,
+		OldHPP: oldHPP, NewHPP: p.HPP, MarginPct: marginPct,
+		ActorName: actor, Notes: req.Notes,
+	}
+	h.DB.Create(&hist)
+	recordAudit(h.DB, c, "UPDATE_PRICING", "Product", p.SKU, fmt.Sprintf("Ubah harga %s: Jual %.0f -> %.0f, HPP %.0f -> %.0f", p.SKU, oldSell, p.SellPrice, oldHPP, p.HPP))
+	c.JSON(http.StatusOK, gin.H{"data": p, "history": hist})
+}
+
+func (h *MasterHandler) ListInventoryHistory(c *gin.Context) {
+	var priceHist []models.PriceHistory
+	var mutations []models.StockMutation
+	h.DB.Order("created_at desc, id desc").Limit(100).Find(&priceHist)
+	h.DB.Order("created_at desc, id desc").Limit(100).Find(&mutations)
+	c.JSON(http.StatusOK, gin.H{
+		"price_history":   priceHist,
+		"stock_mutations": mutations,
+	})
+}
+
 // --- Kiosks (Customers) ---
 func (h *MasterHandler) ListKiosks(c *gin.Context) {
 	var list []models.Kiosk
