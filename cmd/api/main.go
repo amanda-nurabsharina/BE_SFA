@@ -118,7 +118,9 @@ func main() {
 			auth.POST("/cash-collections/:id/verify", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), finH.VerifyDeposit)
 
 			auth.GET("/payables-ap", finH.ListPayablesAP)
+			auth.POST("/payables-ap", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), finH.CreatePayableAP)
 			auth.POST("/payables-ap/:id/approve", middleware.RequireRoles(models.RoleDirektur, models.RoleManager), finH.ApprovePayableAP)
+			auth.POST("/payables-ap/:id/payments", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), finH.RecordPayablePayment)
 
 			// Sales GPS Visits
 			auth.GET("/visits", visitH.List)

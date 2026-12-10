@@ -62,9 +62,11 @@ func Seed(db *gorm.DB) {
 	db.Create(&kiosks)
 
 	vendors := []models.Vendor{
-		{Code: "VND-001", Name: "PT Petrokimia Agro Utama", Category: "Pupuk", ContactName: "Bpk. Ridwan", Phone: "021-555-9001", Address: "Kawasan Industri Gresik", APBalance: 42000000, AccurateID: "VEND-001", LastSyncedAt: &now, IsActive: true},
-		{Code: "VND-002", Name: "PT Syngenta Crop Indonesia", Category: "Pestisida", ContactName: "Ibu Nadia", Phone: "021-555-9002", Address: "Cikarang Industrial Estate", APBalance: 26000000, AccurateID: "VEND-002", LastSyncedAt: &now, IsActive: true},
-		{Code: "VND-003", Name: "CV Benih Unggul Pertiwi", Category: "Benih", ContactName: "Bpk. Taufik", Phone: "0260-411-223", Address: "Subang, Jawa Barat", APBalance: 0, AccurateID: "VEND-003", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-001", Name: "PT Petrokimia Agro Utama", Category: "Pabrik Pupuk NPK", ContactName: "Bpk. Ridwan", Phone: "021-555-9001", Address: "Kawasan Industri Gresik", APBalance: 25000000, AccurateID: "VEND-001", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-002", Name: "PT Formulasi Kimia Nusantara", Category: "Bahan Aktif Fungisida & Insektisida", ContactName: "Ibu Nadia", Phone: "021-555-9002", Address: "Cikarang Industrial Estate", APBalance: 28500000, AccurateID: "VEND-002", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-003", Name: "CV Kemasan Prima Banten", Category: "Kemasan Botol HDPE & Karton", ContactName: "Bpk. Taufik", Phone: "0254-411-223", Address: "Serang, Banten", APBalance: 7800000, AccurateID: "VEND-003", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-004", Name: "PT Lintas Cargo Nusantara", Category: "Ekspedisi Darat Jawa", ContactName: "Bpk. Hendra", Phone: "021-889-1120", Address: "Bekasi Timur", APBalance: 3250000, AccurateID: "VEND-004", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-005", Name: "CV Sumatera Express Logistik", Category: "Ekspedisi Lintas Pulau", ContactName: "Ibu Sari", Phone: "0721-445-890", Address: "Bandar Lampung", APBalance: 3400000, AccurateID: "VEND-005", LastSyncedAt: &now, IsActive: true},
 	}
 	db.Create(&vendors)
 
@@ -191,10 +193,60 @@ func Seed(db *gorm.DB) {
 	}
 	db.Create(&collections)
 
-	// Hutang Usaha (AP) - Total Rp 68.000.000 with 2 overdue & 1 pending approval
+	// Hutang Usaha (AP) - 6 bills matching Supplier & Ekspedisi (~Rp 67.95 Jt open, 2 overdue, 1 pending approval >10 Jt)
 	payables := []models.PayableAP{
-		{BillNo: "AP-2026-091", VendorID: vendors[0].ID, BillDate: now.AddDate(0, 0, -40), DueDate: now.AddDate(0, 0, -10), Amount: 42000000, PaidAmount: 0, Remaining: 42000000, Status: "overdue", Notes: "Pembelian Pupuk NPK 70 Zak", AccurateAPID: "PI-091"},
-		{BillNo: "AP-2026-098", VendorID: vendors[1].ID, BillDate: now.AddDate(0, 0, -33), DueDate: now.AddDate(0, 0, -3), Amount: 26000000, PaidAmount: 0, Remaining: 26000000, Status: "pending_approval", Notes: "Pembelian Pestisida — Menunggu Approval Direktur", AccurateAPID: "PI-098"},
+		{
+			BillNo: "INV-SUP-2026-104", VendorID: vendors[0].ID, VendorType: "supplier", SourceLabel: "Accurate Online",
+			ReferenceText: "Stok: Restock Pabrik Cikande Batch #Nov-01",
+			BillDate: now.AddDate(0, 0, -25), DueDate: now.AddDate(0, 0, -11),
+			Amount: 45000000, PaidAmount: 20000000, Remaining: 25000000, Status: "parsial",
+			ApprovalStatus: "approved", ApprovedBy: &direkturID, ApprovedByName: "Direktur (Super Admin)", ApprovedAt: &now,
+			AccurateAPID: "PI-104",
+			Payments: []models.PayablePayment{
+				{Amount: 20000000, PaymentMethod: "Transfer Bank", ReferenceNo: "TRF-BCA-20261128-01", PaidByName: "Direktur (Super Admin)", Notes: "Cicilan pertama ke PT Petrokimia", PaidAt: now.AddDate(0, 0, -12)},
+			},
+		},
+		{
+			BillNo: "SJ-EKS-2026-088", VendorID: vendors[3].ID, VendorType: "ekspedisi", SourceLabel: "Otomatis dari PO",
+			ReferenceText: "PO: PO-SNT-2026-003 · Resi: LCN-BRB-8821",
+			BillDate: now.AddDate(0, 0, -18), DueDate: now.AddDate(0, 0, -7),
+			Amount: 3250000, PaidAmount: 0, Remaining: 3250000, Status: "belum_lunas",
+			ApprovalStatus: "auto", AccurateAPID: "PI-088",
+		},
+		{
+			BillNo: "INV-SUP-2026-122", VendorID: vendors[2].ID, VendorType: "supplier", SourceLabel: "Input Manual",
+			ReferenceText: "Kemasan Botol HDPE & Karton",
+			BillDate: now.AddDate(0, 0, -6), DueDate: now.AddDate(0, 0, 8),
+			Amount: 7800000, PaidAmount: 0, Remaining: 7800000, Status: "belum_lunas",
+			ApprovalStatus: "auto", AccurateAPID: "PI-122",
+		},
+		{
+			BillNo: "SJ-EKS-2026-094", VendorID: vendors[4].ID, VendorType: "ekspedisi", SourceLabel: "Otomatis dari PO",
+			ReferenceText: "PO: PO-SNT-2026-008 · Resi: SEL-LMP-9402",
+			BillDate: now.AddDate(0, 0, -5), DueDate: now.AddDate(0, 0, 9),
+			Amount: 6400000, PaidAmount: 3000000, Remaining: 3400000, Status: "parsial",
+			ApprovalStatus: "auto", AccurateAPID: "PI-094",
+			Payments: []models.PayablePayment{
+				{Amount: 3000000, PaymentMethod: "Transfer Bank", ReferenceNo: "TRF-BCA-20261205-02", PaidByName: "Admin Operasional", Notes: "DP ongkir lintas pulau", PaidAt: now.AddDate(0, 0, -4)},
+			},
+		},
+		{
+			BillNo: "INV-SUP-2026-119", VendorID: vendors[1].ID, VendorType: "supplier", SourceLabel: "Accurate Online",
+			ReferenceText: "Stok: Restock Bahan Aktif Mankozeb & Fipronil",
+			BillDate: now.AddDate(0, 0, -4), DueDate: now.AddDate(0, 0, 10),
+			Amount: 28500000, PaidAmount: 0, Remaining: 28500000, Status: "belum_lunas",
+			ApprovalStatus: "pending", AccurateAPID: "PI-119",
+		},
+		{
+			BillNo: "SJ-EKS-2026-079", VendorID: vendors[3].ID, VendorType: "ekspedisi", SourceLabel: "Otomatis dari PO",
+			ReferenceText: "PO: PO-SNT-2026-001 · Resi: LCN-KRW-7910",
+			BillDate: now.AddDate(0, 0, -30), DueDate: now.AddDate(0, 0, -20),
+			Amount: 2150000, PaidAmount: 2150000, Remaining: 0, Status: "lunas",
+			ApprovalStatus: "auto", AccurateAPID: "PI-079",
+			Payments: []models.PayablePayment{
+				{Amount: 2150000, PaymentMethod: "Transfer Bank", ReferenceNo: "TRF-BCA-20261118-09", PaidByName: "Admin Operasional", Notes: "Pelunasan ongkir Karawang", PaidAt: now.AddDate(0, 0, -21)},
+			},
+		},
 	}
 	db.Create(&payables)
 

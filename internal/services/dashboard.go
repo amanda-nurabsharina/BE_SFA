@@ -104,7 +104,7 @@ func BuildExecutiveDashboard(db *gorm.DB) (*ExecutiveDashboard, error) {
 	var overdueAPCount, pendingAPCount, pendingPOCount int64
 	db.Model(&models.PayableAP{}).Where("remaining > 0").Select("COALESCE(SUM(remaining), 0)").Scan(&totalAP)
 	db.Model(&models.PayableAP{}).Where("due_date < ? AND remaining > 0", now).Count(&overdueAPCount)
-	db.Model(&models.PayableAP{}).Where("status = ?", "pending_approval").Count(&pendingAPCount)
+	db.Model(&models.PayableAP{}).Where("approval_status = ? AND remaining > 0", "pending").Count(&pendingAPCount)
 	db.Model(&models.SalesOrder{}).Where("status = ?", models.OrderPending).Count(&pendingPOCount)
 
 	// Low stock count

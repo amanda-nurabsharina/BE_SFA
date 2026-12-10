@@ -221,22 +221,41 @@ type CashCollection struct {
 }
 
 type PayableAP struct {
-	ID            uint       `gorm:"primaryKey" json:"id"`
-	BillNo        string     `gorm:"size:60;uniqueIndex;not null" json:"bill_no"`
-	VendorID      uint       `gorm:"index;not null" json:"vendor_id"`
-	Vendor        *Vendor    `gorm:"foreignKey:VendorID" json:"vendor,omitempty"`
-	BillDate      time.Time  `json:"bill_date"`
-	DueDate       time.Time  `gorm:"index" json:"due_date"`
-	Amount        float64    `json:"amount"`
-	PaidAmount    float64    `json:"paid_amount"`
-	Remaining     float64    `json:"remaining"`
-	Status        string     `gorm:"size:30;index" json:"status"` // pending_approval | scheduled | overdue | paid
-	ApprovedBy    *uint      `json:"approved_by"`
-	ApprovedAt    *time.Time `json:"approved_at"`
-	Notes         string     `gorm:"size:300" json:"notes"`
-	AccurateAPID  string     `gorm:"size:80" json:"accurate_ap_id"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID             uint             `gorm:"primaryKey" json:"id"`
+	BillNo         string           `gorm:"size:60;uniqueIndex;not null" json:"bill_no"`
+	VendorID       uint             `gorm:"index;not null" json:"vendor_id"`
+	Vendor         *Vendor          `gorm:"foreignKey:VendorID" json:"vendor,omitempty"`
+	VendorType     string           `gorm:"size:30;default:'supplier'" json:"vendor_type"` // supplier | ekspedisi
+	SourceLabel    string           `gorm:"size:80;default:'Accurate Online'" json:"source_label"`
+	ReferenceText  string           `gorm:"size:255" json:"reference_text"`
+	BillDate       time.Time        `json:"bill_date"`
+	DueDate        time.Time        `gorm:"index" json:"due_date"`
+	Amount         float64          `json:"amount"`
+	PaidAmount     float64          `json:"paid_amount"`
+	Remaining      float64          `json:"remaining"`
+	Status         string           `gorm:"size:30;index" json:"status"` // belum_lunas | parsial | lunas
+	ApprovalStatus string           `gorm:"size:30;default:'auto'" json:"approval_status"` // auto | pending | approved
+	ApprovedBy     *uint            `json:"approved_by"`
+	ApprovedByName string           `gorm:"size:120" json:"approved_by_name"`
+	ApprovedAt     *time.Time       `json:"approved_at"`
+	Notes          string           `gorm:"size:300" json:"notes"`
+	AccurateAPID   string           `gorm:"size:80" json:"accurate_ap_id"`
+	Payments       []PayablePayment `gorm:"foreignKey:PayableAPID;constraint:OnDelete:CASCADE" json:"payments"`
+	CreatedAt      time.Time        `json:"created_at"`
+	UpdatedAt      time.Time        `json:"updated_at"`
+}
+
+type PayablePayment struct {
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	PayableAPID   uint      `gorm:"index;not null" json:"payable_ap_id"`
+	Amount        float64   `gorm:"not null" json:"amount"`
+	PaymentMethod string    `gorm:"size:40;default:'Transfer Bank'" json:"payment_method"`
+	ReferenceNo   string    `gorm:"size:100" json:"reference_no"`
+	ProofURL      string    `gorm:"size:255" json:"proof_url"`
+	PaidByName    string    `gorm:"size:120" json:"paid_by_name"`
+	Notes         string    `gorm:"size:300" json:"notes"`
+	PaidAt        time.Time `json:"paid_at"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type SalesVisit struct {
