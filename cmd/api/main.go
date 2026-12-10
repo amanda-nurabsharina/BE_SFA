@@ -61,7 +61,7 @@ func main() {
 	dashH := &handlers.DashboardHandler{DB: db}
 	masterH := &handlers.MasterHandler{DB: db}
 	orderH := &handlers.OrderHandler{DB: db, Cfg: cfg}
-	finH := &handlers.FinanceHandler{DB: db}
+	finH := &handlers.FinanceHandler{DB: db, Cfg: cfg}
 	visitH := &handlers.VisitHandler{DB: db}
 	accH := &handlers.AccurateHandler{DB: db}
 	relH := &handlers.ReleaseHandler{DB: db, Cfg: cfg}
@@ -114,6 +114,7 @@ func main() {
 			auth.GET("/invoices-ar", finH.ListInvoicesAR)
 			auth.GET("/cash-collections", finH.ListCashCollections)
 			auth.POST("/cash-collections", finH.CreateCashCollection)
+			auth.POST("/cash-collections/batch-verify", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), finH.BatchVerifyDeposits)
 			auth.POST("/cash-collections/:id/verify", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), finH.VerifyDeposit)
 
 			auth.GET("/payables-ap", finH.ListPayablesAP)

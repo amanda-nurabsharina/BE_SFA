@@ -3,8 +3,13 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
+	"santani-sfa-api/internal/config"
 	"santani-sfa-api/internal/models"
 
 	"github.com/gin-gonic/gin"
@@ -12,7 +17,8 @@ import (
 )
 
 type FinanceHandler struct {
-	DB *gorm.DB
+	DB  *gorm.DB
+	Cfg *config.Config
 }
 
 // --- Penagihan (AR) ---
@@ -111,6 +117,82 @@ func (h *FinanceHandler) VerifyDeposit(c *gin.Context) {
 
 	recordAudit(h.DB, c, "VERIFY_DEPOSIT", "CashCollection", col.ReceiptNo, fmt.Sprintf("Verifikasi setoran tunai Rp %.0f", col.Amount))
 	c.JSON(http.StatusOK, gin.H{"data": col})
+}
+
+// BatchVerifyDeposits confirms one or more cash collections handed over to office with a mandatory proof photo.
+func (h *FinanceHandler) BatchVerifyDeposits(c *gin.Context) {
+	idsRaw := strings.TrimSpace(c.PostForm("ids"))
+	if idsRaw == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Pilih minimal 1 transaksi kas tunai"})
+		return
+	}
+	photo, err := c.FormFile("photo")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Foto bukti serah-terima setoran tunai wajib diunggah"})
+		return
+	}
+
+	storageDir := "./storage"
+	publicURL := "http://localhost:8080"
+	if h.Cfg != nil {
+		storageDir = h.Cfg.StorageLocalDir
+		publicURL = h.Cfg.PublicAPIURL
+	}
+	uploadDir := filepath.Join(storageDir, "uploads")
+	_ = os.MkdirAll(uploadDir, 0o755)
+	ext := filepath.Ext(photo.Filename)
+	if ext == "" {
+		ext = ".jpg"
+	}
+	fname := fmt.Sprintf("setor-%d%s", time.Now().Unix(), ext)
+	dst := filepath.Join(uploadDir, fname)
+	if err := c.SaveUploadedFile(photo, dst); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan foto bukti setoran"})
+		return
+	}
+	proofURL := fmt.Sprintf("%s/uploads/%s", publicURL, fname)
+
+	receiptRef := strings.TrimSpace(c.PostForm("receipt_no"))
+	notes := strings.TrimSpace(c.PostForm("notes"))
+	receiverOffice := strings.TrimSpace(c.PostForm("received_by"))
+
+	uid := c.MustGet("user_id").(uint)
+	now := time.Now()
+	var verifiedCount int
+	var totalAmt float64
+
+	for _, idStr := range strings.Split(idsRaw, ",") {
+		id, err := strconv.Atoi(strings.TrimSpace(idStr))
+		if err != nil || id <= 0 {
+			continue
+		}
+		var col models.CashCollection
+		if err := h.DB.First(&col, id).Error; err != nil {
+			continue
+		}
+		col.DepositStatus = "verified"
+		col.DepositProofURL = proofURL
+		col.DepositedAt = &now
+		col.VerifiedBy = &uid
+		col.VerifiedAt = &now
+		if receiptRef != "" {
+			col.ReceiptNo = receiptRef
+		}
+		if notes != "" || receiverOffice != "" {
+			extra := strings.TrimSpace(receiverOffice + " — " + notes)
+			if col.Notes != "" {
+				col.Notes = col.Notes + " | Kantor: " + extra
+			} else {
+				col.Notes = "Kantor: " + extra
+			}
+		}
+		h.DB.Save(&col)
+		verifiedCount++
+		totalAmt += col.Amount
+	}
+
+	recordAudit(h.DB, c, "BATCH_VERIFY_DEPOSIT", "CashCollection", receiptRef, fmt.Sprintf("Konfirmasi %d setoran tunai total Rp %.0f", verifiedCount, totalAmt))
+	c.JSON(http.StatusOK, gin.H{"verified_count": verifiedCount, "total_amount": totalAmt, "proof_url": proofURL})
 }
 
 // --- Hutang Usaha (AP) ---
