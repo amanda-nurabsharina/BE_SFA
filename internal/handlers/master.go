@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -114,7 +115,7 @@ func (h *MasterHandler) CreateKiosk(c *gin.Context) {
 // --- Vendors ---
 func (h *MasterHandler) ListVendors(c *gin.Context) {
 	var list []models.Vendor
-	h.DB.Order("id asc").Find(&list)
+	h.DB.Order("name asc").Find(&list)
 	c.JSON(http.StatusOK, gin.H{"data": list})
 }
 
@@ -124,13 +125,88 @@ func (h *MasterHandler) CreateVendor(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	v.IsActive = true
+	if v.VendorType == "" {
+		v.VendorType = "supplier"
+	}
+	if v.DefaultTermDays <= 0 {
+		v.DefaultTermDays = 14
+	}
+	if v.Code == "" {
+		prefix := "SUP"
+		if v.VendorType == "ekspedisi" {
+			prefix = "EKS"
+		}
+		var count int64
+		h.DB.Model(&models.Vendor{}).Where("vendor_type = ?", v.VendorType).Count(&count)
+		v.Code = fmt.Sprintf("%s-%03d", prefix, count+1)
+	}
 	if err := h.DB.Create(&v).Error; err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "Kode vendor sudah terdaftar"})
 		return
 	}
 	recordAudit(h.DB, c, "CREATE_VENDOR", "Vendor", v.ID, "Menambah Master Vendor "+v.Name)
 	c.JSON(http.StatusCreated, gin.H{"data": v})
+}
+
+func (h *MasterHandler) UpdateVendor(c *gin.Context) {
+	var v models.Vendor
+	if err := h.DB.First(&v, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Vendor tidak ditemukan"})
+		return
+	}
+	var req struct {
+		Name            *string `json:"name"`
+		VendorType      *string `json:"vendor_type"`
+		Category        *string `json:"category"`
+		ContactName     *string `json:"contact_name"`
+		Phone           *string `json:"phone"`
+		City            *string `json:"city"`
+		Address         *string `json:"address"`
+		DefaultTermDays *int    `json:"default_term_days"`
+		BankAccount     *string `json:"bank_account"`
+		Notes           *string `json:"notes"`
+		IsActive        *bool   `json:"is_active"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if req.Name != nil {
+		v.Name = *req.Name
+	}
+	if req.VendorType != nil {
+		v.VendorType = *req.VendorType
+	}
+	if req.Category != nil {
+		v.Category = *req.Category
+	}
+	if req.ContactName != nil {
+		v.ContactName = *req.ContactName
+	}
+	if req.Phone != nil {
+		v.Phone = *req.Phone
+	}
+	if req.City != nil {
+		v.City = *req.City
+	}
+	if req.Address != nil {
+		v.Address = *req.Address
+	}
+	if req.DefaultTermDays != nil && *req.DefaultTermDays > 0 {
+		v.DefaultTermDays = *req.DefaultTermDays
+	}
+	if req.BankAccount != nil {
+		v.BankAccount = *req.BankAccount
+	}
+	if req.Notes != nil {
+		v.Notes = *req.Notes
+	}
+	if req.IsActive != nil {
+		v.IsActive = *req.IsActive
+	}
+	h.DB.Save(&v)
+	recordAudit(h.DB, c, "UPDATE_VENDOR", "Vendor", v.ID, "Memperbarui Master Vendor "+v.Name)
+	c.JSON(http.StatusOK, gin.H{"data": v})
 }
 
 // --- Tim Sales Performance ---

@@ -97,6 +97,7 @@ func main() {
 
 			auth.GET("/vendors", masterH.ListVendors)
 			auth.POST("/vendors", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), masterH.CreateVendor)
+			auth.PUT("/vendors/:id", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), masterH.UpdateVendor)
 
 			auth.GET("/sales-team", masterH.ListSalesTeam)
 

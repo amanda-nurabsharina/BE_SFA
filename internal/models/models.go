@@ -81,19 +81,24 @@ type Kiosk struct {
 }
 
 type Vendor struct {
-	ID           uint       `gorm:"primaryKey" json:"id"`
-	Code         string     `gorm:"size:50;uniqueIndex;not null" json:"code"`
-	Name         string     `gorm:"size:180;not null" json:"name"`
-	Category     string     `gorm:"size:100" json:"category"`
-	ContactName  string     `gorm:"size:120" json:"contact_name"`
-	Phone        string     `gorm:"size:40" json:"phone"`
-	Address      string     `gorm:"size:255" json:"address"`
-	APBalance    float64    `gorm:"default:0" json:"ap_balance"`
-	AccurateID   string     `gorm:"size:80;index" json:"accurate_id"`
-	LastSyncedAt *time.Time `json:"last_synced_at"`
-	IsActive     bool       `gorm:"default:true" json:"is_active"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	ID              uint       `gorm:"primaryKey" json:"id"`
+	Code            string     `gorm:"size:50;uniqueIndex;not null" json:"code"`
+	Name            string     `gorm:"size:180;not null" json:"name"`
+	VendorType      string     `gorm:"size:30;default:'supplier'" json:"vendor_type"` // supplier | ekspedisi
+	Category        string     `gorm:"size:100" json:"category"`
+	ContactName     string     `gorm:"size:120" json:"contact_name"`
+	Phone           string     `gorm:"size:40" json:"phone"`
+	City            string     `gorm:"size:100" json:"city"`
+	Address         string     `gorm:"size:255" json:"address"`
+	DefaultTermDays int        `gorm:"default:14" json:"default_term_days"`
+	BankAccount     string     `gorm:"size:200" json:"bank_account"`
+	Notes           string     `gorm:"size:400" json:"notes"`
+	APBalance       float64    `gorm:"default:0" json:"ap_balance"`
+	AccurateID      string     `gorm:"size:80;index" json:"accurate_id"`
+	LastSyncedAt    *time.Time `json:"last_synced_at"`
+	IsActive        bool       `gorm:"default:true" json:"is_active"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 type OrderStatus string
