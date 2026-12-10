@@ -1,0 +1,15 @@
+# Binaries & build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+santani-api
+
+# Environment & secrets
+.env
+
+# Local dev database & uploaded files
+storage/*.db
+storage/apks/*.apk
+storage/uploads/*
+!storage/.gitkeep

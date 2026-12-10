@@ -1,0 +1,207 @@
+package database
+
+import (
+	"log"
+	"time"
+
+	"santani-sfa-api/internal/models"
+
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+)
+
+func Seed(db *gorm.DB) {
+	var userCount int64
+	db.Model(&models.User{}).Count(&userCount)
+	if userCount > 0 {
+		return
+	}
+	log.Println("[DB] Seeding PT Santani Agro Perkasa demo dataset...")
+
+	hash, _ := bcrypt.GenerateFromPassword([]byte("santani123"), bcrypt.DefaultCost)
+	pw := string(hash)
+
+	users := []models.User{
+		{Name: "Hendra Wijaya (Direktur)", Email: "direktur@santani.co.id", Phone: "0811-2233-4401", PasswordHash: pw, Role: models.RoleDirektur, Region: "Nasional", MonthlyTarget: 0, IsActive: true},
+		{Name: "Rina Kartika (Manager)", Email: "manager@santani.co.id", Phone: "0811-2233-4402", PasswordHash: pw, Role: models.RoleManager, Region: "Jawa Barat & Tengah", MonthlyTarget: 0, IsActive: true},
+		{Name: "Budi Santoso", Email: "budi.sales@santani.co.id", Phone: "0812-8800-1001", PasswordHash: pw, Role: models.RoleSales, Region: "Subang & Indramayu", MonthlyTarget: 120000000, IsActive: true},
+		{Name: "Agus Pratama", Email: "agus.sales@santani.co.id", Phone: "0812-8800-1002", PasswordHash: pw, Role: models.RoleSales, Region: "Karawang & Bekasi", MonthlyTarget: 105000000, IsActive: true},
+		{Name: "Dewi Lestari", Email: "dewi.sales@santani.co.id", Phone: "0812-8800-1003", PasswordHash: pw, Role: models.RoleSales, Region: "Cirebon & Majalengka", MonthlyTarget: 90000000, IsActive: true},
+		{Name: "Siti Aminah (Admin Gudang)", Email: "admin@santani.co.id", Phone: "0811-2233-4405", PasswordHash: pw, Role: models.RoleAdmin, Region: "Gudang Pusat", MonthlyTarget: 0, IsActive: true},
+	}
+	db.Create(&users)
+
+	budiID := users[2].ID
+	agusID := users[3].ID
+	dewiID := users[4].ID
+	direkturID := users[0].ID
+
+	warehouses := []models.Warehouse{
+		{Code: "GDG-PST", Name: "Gudang Pusat Karawang", Address: "Jl. Industri Agro No. 18, Karawang", AccurateID: "WH-001", IsActive: true},
+		{Code: "GDG-CRB", Name: "Gudang Cabang Cirebon", Address: "Jl. Bypass Pantura KM 12, Cirebon", AccurateID: "WH-002", IsActive: true},
+	}
+	db.Create(&warehouses)
+
+	now := time.Now()
+	products := []models.Product{
+		{SKU: "PPK-NPK16", Name: "Pupuk NPK Mutiara 16-16-16 (50kg)", Category: "Pupuk", Unit: "Zak", SellPrice: 785000, HPP: 600000, Stock: 145, MinStock: 40, WarehouseID: warehouses[0].ID, WarehouseName: warehouses[0].Name, AccurateID: "ITM-001", LastSyncedAt: &now, IsActive: true},
+		{SKU: "PPK-UREA50", Name: "Pupuk Urea Prill Non-Subsidi (50kg)", Category: "Pupuk", Unit: "Zak", SellPrice: 410000, HPP: 315000, Stock: 12, MinStock: 30, WarehouseID: warehouses[0].ID, WarehouseName: warehouses[0].Name, AccurateID: "ITM-002", LastSyncedAt: &now, IsActive: true},
+		{SKU: "HRB-RND1L", Name: "Herbisida Roundup 486 SL (1 Liter)", Category: "Pestisida", Unit: "Botol", SellPrice: 115000, HPP: 86000, Stock: 8, MinStock: 25, WarehouseID: warehouses[0].ID, WarehouseName: warehouses[0].Name, AccurateID: "ITM-003", LastSyncedAt: &now, IsActive: true},
+		{SKU: "BNH-INP32", Name: "Benih Padi Unggul Inpari 32 (5kg)", Category: "Benih", Unit: "Pack", SellPrice: 82000, HPP: 61000, Stock: 220, MinStock: 50, WarehouseID: warehouses[1].ID, WarehouseName: warehouses[1].Name, AccurateID: "ITM-004", LastSyncedAt: &now, IsActive: true},
+		{SKU: "FNG-AMS250", Name: "Fungisida Amistartop 325 SC (250ml)", Category: "Pestisida", Unit: "Botol", SellPrice: 245000, HPP: 185000, Stock: 9, MinStock: 20, WarehouseID: warehouses[1].ID, WarehouseName: warehouses[1].Name, AccurateID: "ITM-005", LastSyncedAt: &now, IsActive: true},
+		{SKU: "INS-VRT100", Name: "Insektisida Virtako 300 SC (100ml)", Category: "Pestisida", Unit: "Botol", SellPrice: 195000, HPP: 148000, Stock: 96, MinStock: 25, WarehouseID: warehouses[0].ID, WarehouseName: warehouses[0].Name, AccurateID: "ITM-006", LastSyncedAt: &now, IsActive: true},
+	}
+	db.Create(&products)
+
+	kiosks := []models.Kiosk{
+		{Code: "KIO-001", Name: "Kios Tani Makmur Sejahtera", OwnerName: "H. Slamet Riyadi", Phone: "0813-2011-8801", Address: "Jl. Raya Pamanukan No. 45", City: "Subang", CreditLimit: 100000000, ARBalance: 64500000, Latitude: -6.2833, Longitude: 107.8167, AssignedSales: budiID, AccurateID: "CUST-001", LastSyncedAt: &now, IsActive: true},
+		{Code: "KIO-002", Name: "UD Sumber Panen Jaya", OwnerName: "Ibu Kartini", Phone: "0813-2011-8802", Address: "Jl. Tuparev No. 112", City: "Karawang", CreditLimit: 85000000, ARBalance: 52400000, Latitude: -6.3054, Longitude: 107.3021, AssignedSales: agusID, AccurateID: "CUST-002", LastSyncedAt: &now, IsActive: true},
+		{Code: "KIO-003", Name: "Toko Pertanian Berkah Agro", OwnerName: "Pak Dedi Supriadi", Phone: "0813-2011-8803", Address: "Jl. Raya Palimanan KM 5", City: "Cirebon", CreditLimit: 75000000, ARBalance: 47000000, Latitude: -6.7063, Longitude: 108.4314, AssignedSales: dewiID, AccurateID: "CUST-003", LastSyncedAt: &now, IsActive: true},
+		{Code: "KIO-004", Name: "Kios Mitra Petani Nusantara", OwnerName: "Pak Wawan", Phone: "0813-2011-8804", Address: "Jl. Raya Jatibarang No. 9", City: "Indramayu", CreditLimit: 60000000, ARBalance: 0, Latitude: -6.4712, Longitude: 108.3161, AssignedSales: budiID, AccurateID: "CUST-004", LastSyncedAt: &now, IsActive: true},
+	}
+	db.Create(&kiosks)
+
+	vendors := []models.Vendor{
+		{Code: "VND-001", Name: "PT Petrokimia Agro Utama", Category: "Pupuk", ContactName: "Bpk. Ridwan", Phone: "021-555-9001", Address: "Kawasan Industri Gresik", APBalance: 42000000, AccurateID: "VEND-001", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-002", Name: "PT Syngenta Crop Indonesia", Category: "Pestisida", ContactName: "Ibu Nadia", Phone: "021-555-9002", Address: "Cikarang Industrial Estate", APBalance: 26000000, AccurateID: "VEND-002", LastSyncedAt: &now, IsActive: true},
+		{Code: "VND-003", Name: "CV Benih Unggul Pertiwi", Category: "Benih", ContactName: "Bpk. Taufik", Phone: "0260-411-223", Address: "Subang, Jawa Barat", APBalance: 0, AccurateID: "VEND-003", LastSyncedAt: &now, IsActive: true},
+	}
+	db.Create(&vendors)
+
+	// Current month & previous 2 months orders so the 3-month trend chart & KPIs look realistic immediately
+	thisMonth := time.Date(now.Year(), now.Month(), 5, 10, 0, 0, 0, time.Local)
+	prev1Month := thisMonth.AddDate(0, -1, 0)
+	prev2Month := thisMonth.AddDate(0, -2, 0)
+
+	orders := []models.SalesOrder{
+		// Current month (3 POs totaling Rp 101.850.000, HPP Rp 77.825.000, Est Profit Rp 24.025.000 -> 23.6% margin)
+		{
+			OrderNo: "PO-2026-1201", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
+			OrderDate: thisMonth, PaymentTermDays: 30, Status: models.OrderSynced,
+			Subtotal: 47100000, TotalHPP: 36000000, EstimatedProfit: 11100000,
+			AccurateSONo: "SO.2026.12.0001", AccurateSyncStatus: "synced", AccurateSyncedAt: &now, ApprovedBy: &direkturID, ApprovedAt: &now,
+			Latitude: -6.2833, Longitude: 107.8167, Notes: "Pengiriman prioritas musim tanam",
+			Items: []models.SalesOrderItem{
+				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 60, UnitPrice: 785000, HPPSnapshot: 600000, LineTotal: 47100000, LineHPP: 36000000},
+			},
+		},
+		{
+			OrderNo: "PO-2026-1202", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
+			OrderDate: thisMonth.AddDate(0, 0, 2), PaymentTermDays: 30, Status: models.OrderApproved,
+			Subtotal: 32600000, TotalHPP: 24925000, EstimatedProfit: 7675000,
+			AccurateSyncStatus: "pending", ApprovedBy: &direkturID, ApprovedAt: &now,
+			Latitude: -6.3054, Longitude: 107.3021, Notes: "Siap kirim dari Gudang Karawang",
+			Items: []models.SalesOrderItem{
+				{ProductID: products[1].ID, ProductSKU: products[1].SKU, ProductName: products[1].Name, Unit: products[1].Unit, Qty: 50, UnitPrice: 410000, HPPSnapshot: 315000, LineTotal: 20500000, LineHPP: 15750000},
+				{ProductID: products[2].ID, ProductSKU: products[2].SKU, ProductName: products[2].Name, Unit: products[2].Unit, Qty: 105, UnitPrice: 115238, HPPSnapshot: 87381, LineTotal: 12100000, LineHPP: 9175000},
+			},
+		},
+		{
+			OrderNo: "PO-2026-1203", KioskID: kiosks[2].ID, SalesID: dewiID, WarehouseID: warehouses[1].ID,
+			OrderDate: thisMonth.AddDate(0, 0, 4), PaymentTermDays: 14, Status: models.OrderPending,
+			Subtotal: 22150000, TotalHPP: 16900000, EstimatedProfit: 5250000,
+			AccurateSyncStatus: "not_synced",
+			Latitude: -6.7063, Longitude: 108.4314, Notes: "Menunggu approval Direktur/Manager",
+			Items: []models.SalesOrderItem{
+				{ProductID: products[3].ID, ProductSKU: products[3].SKU, ProductName: products[3].Name, Unit: products[3].Unit, Qty: 150, UnitPrice: 82000, HPPSnapshot: 61000, LineTotal: 12300000, LineHPP: 9150000},
+				{ProductID: products[4].ID, ProductSKU: products[4].SKU, ProductName: products[4].Name, Unit: products[4].Unit, Qty: 40, UnitPrice: 246250, HPPSnapshot: 193750, LineTotal: 9850000, LineHPP: 7750000},
+			},
+		},
+		// Previous month (1 month ago) - Rp 196.000.000 omzet, Rp 45.825.000 profit
+		{
+			OrderNo: "PO-2026-1101", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
+			OrderDate: prev1Month, PaymentTermDays: 30, Status: models.OrderCompleted,
+			Subtotal: 196000000, TotalHPP: 150175000, EstimatedProfit: 45825000,
+			AccurateSONo: "SO.2026.11.0014", AccurateSyncStatus: "synced", AccurateSyncedAt: &prev1Month,
+			Items: []models.SalesOrderItem{
+				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 250, UnitPrice: 784000, HPPSnapshot: 600700, LineTotal: 196000000, LineHPP: 150175000},
+			},
+		},
+		// 2 months ago - Rp 268.000.000 omzet, Rp 62.400.000 profit
+		{
+			OrderNo: "PO-2026-1001", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
+			OrderDate: prev2Month, PaymentTermDays: 30, Status: models.OrderCompleted,
+			Subtotal: 268000000, TotalHPP: 205600000, EstimatedProfit: 62400000,
+			AccurateSONo: "SO.2026.10.0008", AccurateSyncStatus: "synced", AccurateSyncedAt: &prev2Month,
+			Items: []models.SalesOrderItem{
+				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 340, UnitPrice: 788235, HPPSnapshot: 604706, LineTotal: 268000000, LineHPP: 205600000},
+			},
+		},
+	}
+	db.Create(&orders)
+
+	// Piutang Kios (AR) - Total Rp 163.900.000 with 2 overdue totaling Rp 33.400.000
+	invoices := []models.InvoiceAR{
+		{InvoiceNo: "INV-2026-1008", KioskID: kiosks[0].ID, SalesID: budiID, InvoiceDate: now.AddDate(0, 0, -45), DueDate: now.AddDate(0, 0, -15), Amount: 21400000, PaidAmount: 0, Remaining: 21400000, Status: "overdue", AccurateInvID: "SI-1008"},
+		{InvoiceNo: "INV-2026-1015", KioskID: kiosks[2].ID, SalesID: dewiID, InvoiceDate: now.AddDate(0, 0, -38), DueDate: now.AddDate(0, 0, -8), Amount: 12000000, PaidAmount: 0, Remaining: 12000000, Status: "overdue", AccurateInvID: "SI-1015"},
+		{InvoiceNo: "INV-2026-1120", KioskID: kiosks[1].ID, SalesID: agusID, InvoiceDate: now.AddDate(0, 0, -18), DueDate: now.AddDate(0, 0, 12), Amount: 83400000, PaidAmount: 31000000, Remaining: 52400000, Status: "partial", AccurateInvID: "SI-1120"},
+		{InvoiceNo: "INV-2026-1201", SalesOrderID: &orders[0].ID, KioskID: kiosks[0].ID, SalesID: budiID, InvoiceDate: now.AddDate(0, 0, -5), DueDate: now.AddDate(0, 0, 25), Amount: 78100000, PaidAmount: 0, Remaining: 78100000, Status: "unpaid", AccurateInvID: "SI-1201"},
+	}
+	db.Create(&invoices)
+
+	// Cash collections: Budi holds Rp 8.000.000 for 23 days (triggers >2 days alert!) + verified cash-in totaling Rp 153.510.000 across 2 months
+	verifiedAt1 := now.AddDate(0, 0, -12)
+	verifiedAt2 := now.AddDate(0, -1, 5)
+	collections := []models.CashCollection{
+		{
+			ReceiptNo: "KW-2026-1117", InvoiceARID: &invoices[0].ID, KioskID: kiosks[0].ID, SalesID: budiID,
+			Amount: 8000000, PaymentMethod: "cash", CollectedAt: now.AddDate(0, 0, -23),
+			DepositStatus: "held_by_sales", Notes: "Pembayaran tunai sebagian dari Kios Tani Makmur",
+		},
+		{
+			ReceiptNo: "KW-2026-1198", InvoiceARID: &invoices[2].ID, KioskID: kiosks[1].ID, SalesID: agusID,
+			Amount: 65510000, PaymentMethod: "transfer", CollectedAt: now.AddDate(0, 0, -12),
+			DepositStatus: "verified", DepositedAt: &verifiedAt1, VerifiedBy: &direkturID, VerifiedAt: &verifiedAt1,
+			Notes: "Transfer BCA masuk rekening perusahaan",
+		},
+		{
+			ReceiptNo: "KW-2026-1102", KioskID: kiosks[2].ID, SalesID: dewiID,
+			Amount: 88000000, PaymentMethod: "transfer", CollectedAt: now.AddDate(0, -1, 5),
+			DepositStatus: "verified", DepositedAt: &verifiedAt2, VerifiedBy: &direkturID, VerifiedAt: &verifiedAt2,
+			Notes: "Pelunasan tagihan bulan lalu",
+		},
+	}
+	db.Create(&collections)
+
+	// Hutang Usaha (AP) - Total Rp 68.000.000 with 2 overdue & 1 pending approval
+	payables := []models.PayableAP{
+		{BillNo: "AP-2026-091", VendorID: vendors[0].ID, BillDate: now.AddDate(0, 0, -40), DueDate: now.AddDate(0, 0, -10), Amount: 42000000, PaidAmount: 0, Remaining: 42000000, Status: "overdue", Notes: "Pembelian Pupuk NPK 70 Zak", AccurateAPID: "PI-091"},
+		{BillNo: "AP-2026-098", VendorID: vendors[1].ID, BillDate: now.AddDate(0, 0, -33), DueDate: now.AddDate(0, 0, -3), Amount: 26000000, PaidAmount: 0, Remaining: 26000000, Status: "pending_approval", Notes: "Pembelian Pestisida — Menunggu Approval Direktur", AccurateAPID: "PI-098"},
+	}
+	db.Create(&payables)
+
+	// Sample GPS visits
+	visits := []models.SalesVisit{
+		{SalesID: budiID, KioskID: kiosks[0].ID, CheckInAt: now.Add(-4 * time.Hour), Latitude: -6.2833, Longitude: 107.8167, Purpose: "order", Notes: "Kunjungan rutin & follow up PO NPK"},
+		{SalesID: agusID, KioskID: kiosks[1].ID, CheckInAt: now.Add(-2 * time.Hour), Latitude: -6.3054, Longitude: 107.3021, Purpose: "collection", Notes: "Penagihan invoice INV-2026-1120"},
+	}
+	db.Create(&visits)
+
+	// Accurate default config (Mock mode out of the box)
+	db.Create(&models.AccurateConfig{
+		Mode:            "mock",
+		CompanyDBName:   "PT Santani Agro Perkasa (Demo Sandbox)",
+		AutoSyncMinutes: 15,
+		IsConnected:     true,
+		LastSyncAt:      &now,
+	})
+
+	db.Create(&models.AccurateSyncLog{
+		AdapterMode:  "mock",
+		Direction:    "pull",
+		Entity:       "master_all",
+		Status:       "success",
+		RecordsCount: 15,
+		Message:      "Sinkronisasi awal master produk, gudang, kios, dan vendor berhasil (Mode Sandbox).",
+	})
+
+	db.Create(&models.AuditLog{
+		UserID:   &direkturID,
+		UserName: users[0].Name,
+		UserRole: string(users[0].Role),
+		Action:   "SYSTEM_INIT",
+		Entity:   "System",
+		EntityID: "1",
+		Detail:   "Inisialisasi data awal PT Santani Agro Perkasa",
+	})
+}
