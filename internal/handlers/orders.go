@@ -320,14 +320,35 @@ func (h *OrderHandler) CompleteDelivery(c *gin.Context) {
 
 func (h *OrderHandler) CancelOrder(c *gin.Context) {
 	var order models.SalesOrder
-	if err := h.DB.First(&order, c.Param("id")).Error; err != nil {
+	if err := h.DB.Preload("Items").First(&order, c.Param("id")).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "PO tidak ditemukan"})
 		return
 	}
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	reason := strings.TrimSpace(req.Reason)
+	if reason == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Alasan pembatalan PO wajib diisi untuk Audit Log"})
+		return
+	}
+
+	// Restore warehouse stock for all items in the cancelled PO
+	for _, it := range order.Items {
+		h.DB.Model(&models.Product{}).Where("id = ?", it.ProductID).
+			Update("stock", gorm.Expr("stock + ?", it.Qty))
+	}
+
 	order.Status = models.OrderRejected
 	order.PaymentStatus = "dibatalkan"
+	if order.Notes != "" {
+		order.Notes += " | Dibatalkan: " + reason
+	} else {
+		order.Notes = "Dibatalkan: " + reason
+	}
 	h.DB.Save(&order)
-	recordAudit(h.DB, c, "CANCEL_PO", "SalesOrder", order.OrderNo, "PO dibatalkan")
+	recordAudit(h.DB, c, "CANCEL_PO", "SalesOrder", order.OrderNo, "PO dibatalkan & stok dikembalikan. Alasan: "+reason)
 	c.JSON(http.StatusOK, gin.H{"data": order})
 }
 
