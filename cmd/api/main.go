@@ -44,6 +44,9 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
+	// Static serve uploaded delivery photos (Surat Jalan)
+	r.Static("/uploads", filepath.Join(cfg.StorageLocalDir, "uploads"))
+
 	// Health check
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
@@ -57,7 +60,7 @@ func main() {
 	authH := &handlers.AuthHandler{DB: db, Cfg: cfg}
 	dashH := &handlers.DashboardHandler{DB: db}
 	masterH := &handlers.MasterHandler{DB: db}
-	orderH := &handlers.OrderHandler{DB: db}
+	orderH := &handlers.OrderHandler{DB: db, Cfg: cfg}
 	finH := &handlers.FinanceHandler{DB: db}
 	visitH := &handlers.VisitHandler{DB: db}
 	accH := &handlers.AccurateHandler{DB: db}
@@ -102,6 +105,10 @@ func main() {
 			auth.POST("/orders", orderH.Create)
 			auth.POST("/orders/:id/approve", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), orderH.ApproveAndSync)
 			auth.PATCH("/orders/:id/status", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), orderH.UpdateStatus)
+			auth.PATCH("/orders/:id/shipping", orderH.UpdateShippingStatus)
+			auth.POST("/orders/:id/payments", orderH.RecordPayment)
+			auth.POST("/orders/:id/complete-delivery", orderH.CompleteDelivery)
+			auth.POST("/orders/:id/cancel", middleware.RequireRoles(models.RoleDirektur, models.RoleManager, models.RoleAdmin), orderH.CancelOrder)
 
 			// Finance: Penagihan (AR), Setoran Tunai, Hutang Usaha (AP)
 			auth.GET("/invoices-ar", finH.ListInvoicesAR)

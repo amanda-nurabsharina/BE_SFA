@@ -117,12 +117,25 @@ type SalesOrder struct {
 	Sales              *User            `gorm:"foreignKey:SalesID" json:"sales,omitempty"`
 	WarehouseID        uint             `json:"warehouse_id"`
 	OrderDate          time.Time        `gorm:"index" json:"order_date"`
-	PaymentTermDays    int              `gorm:"default:30" json:"payment_term_days"`
+	DueDate            time.Time        `gorm:"index" json:"due_date"`
+	ReceivedAt         *time.Time       `json:"received_at"`
+	PaymentTermDays    int              `gorm:"default:14" json:"payment_term_days"`
 	Status             OrderStatus      `gorm:"size:30;index;default:'pending_approval'" json:"status"`
+	ShippingStatus     string           `gorm:"size:30;index;default:'menunggu'" json:"shipping_status"` // menunggu | diproses | dikirim | selesai
+	PaymentStatus      string           `gorm:"size:30;index;default:'belum_lunas'" json:"payment_status"` // menunggu | belum_lunas | parsial | lunas | dibatalkan
 	Subtotal           float64          `json:"subtotal"`
+	PaidAmount         float64          `gorm:"default:0" json:"paid_amount"`
+	RemainingAmount    float64          `gorm:"default:0" json:"remaining_amount"`
 	TotalHPP           float64          `json:"total_hpp"`
 	EstimatedProfit    float64          `json:"estimated_profit"`
+	ExpeditionName     string           `gorm:"size:120" json:"expedition_name"`
+	ExpeditionRef      string           `gorm:"size:80" json:"expedition_ref"`
+	ExpeditionCost     float64          `gorm:"default:0" json:"expedition_cost"`
 	Notes              string           `gorm:"size:500" json:"notes"`
+	DeliveryNotes      string           `gorm:"size:500" json:"delivery_notes"`
+	DeliveryLat        float64          `json:"delivery_lat"`
+	DeliveryLng        float64          `json:"delivery_lng"`
+	DeliveryPhotoURL   string           `gorm:"size:255" json:"delivery_photo_url"`
 	AccurateSONo       string           `gorm:"size:80" json:"accurate_so_no"`
 	AccurateSyncStatus string           `gorm:"size:30;default:'not_synced'" json:"accurate_sync_status"`
 	AccurateSyncedAt   *time.Time       `json:"accurate_synced_at"`
@@ -131,8 +144,26 @@ type SalesOrder struct {
 	Latitude           float64          `json:"latitude"`
 	Longitude          float64          `json:"longitude"`
 	Items              []SalesOrderItem `gorm:"foreignKey:SalesOrderID;constraint:OnDelete:CASCADE" json:"items"`
+	Payments           []OrderPayment   `gorm:"foreignKey:SalesOrderID;constraint:OnDelete:CASCADE" json:"payments"`
 	CreatedAt          time.Time        `json:"created_at"`
 	UpdatedAt          time.Time        `json:"updated_at"`
+}
+
+type OrderPayment struct {
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	SalesOrderID  uint      `gorm:"index;not null" json:"sales_order_id"`
+	StageNo       int       `json:"stage_no"`
+	Amount        float64   `gorm:"not null" json:"amount"`
+	PaymentMethod string    `gorm:"size:40;default:'Transfer Bank'" json:"payment_method"` // Transfer Bank | Tunai
+	ReceiverName  string    `gorm:"size:120" json:"receiver_name"`
+	IsCrossSales  bool      `gorm:"default:false" json:"is_cross_sales"`
+	Notes         string    `gorm:"size:400" json:"notes"`
+	BalanceBefore float64   `json:"balance_before"`
+	BalanceAfter  float64   `json:"balance_after"`
+	Latitude      float64   `json:"latitude"`
+	Longitude     float64   `json:"longitude"`
+	PaidAt        time.Time `json:"paid_at"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type SalesOrderItem struct {

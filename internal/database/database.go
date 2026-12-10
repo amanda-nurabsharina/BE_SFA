@@ -49,6 +49,7 @@ func Connect(cfg *config.Config) (*gorm.DB, error) {
 		&models.Vendor{},
 		&models.SalesOrder{},
 		&models.SalesOrderItem{},
+		&models.OrderPayment{},
 		&models.InvoiceAR{},
 		&models.CashCollection{},
 		&models.PayableAP{},

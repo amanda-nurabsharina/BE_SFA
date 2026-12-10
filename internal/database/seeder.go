@@ -72,34 +72,50 @@ func Seed(db *gorm.DB) {
 	thisMonth := time.Date(now.Year(), now.Month(), 5, 10, 0, 0, 0, time.Local)
 	prev1Month := thisMonth.AddDate(0, -1, 0)
 	prev2Month := thisMonth.AddDate(0, -2, 0)
+	recAt1 := thisMonth.AddDate(0, 0, 2)
 
 	orders := []models.SalesOrder{
 		// Current month (3 POs totaling Rp 101.850.000, HPP Rp 77.825.000, Est Profit Rp 24.025.000 -> 23.6% margin)
 		{
-			OrderNo: "PO-2026-1201", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
-			OrderDate: thisMonth, PaymentTermDays: 30, Status: models.OrderSynced,
-			Subtotal: 47100000, TotalHPP: 36000000, EstimatedProfit: 11100000,
+			OrderNo: "PO-SNT-2026-001", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
+			OrderDate: thisMonth, DueDate: now.AddDate(0, 0, -20), ReceivedAt: &recAt1, PaymentTermDays: 14,
+			Status: models.OrderSynced, ShippingStatus: "selesai", PaymentStatus: "parsial",
+			Subtotal: 47100000, PaidAmount: 20000000, RemainingAmount: 27100000,
+			TotalHPP: 36000000, EstimatedProfit: 11100000,
+			ExpeditionName: "PT Lintas Cargo Nusantara", ExpeditionRef: "LCN-KRW-7910", ExpeditionCost: 2150000,
 			AccurateSONo: "SO.2026.12.0001", AccurateSyncStatus: "synced", AccurateSyncedAt: &now, ApprovedBy: &direkturID, ApprovedAt: &now,
-			Latitude: -6.2833, Longitude: 107.8167, Notes: "Pengiriman prioritas musim tanam",
+			Latitude: -6.2654, Longitude: 107.5582, Notes: "Pengiriman tahap awal musim tanam padi rendeng.",
 			Items: []models.SalesOrderItem{
 				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 60, UnitPrice: 785000, HPPSnapshot: 600000, LineTotal: 47100000, LineHPP: 36000000},
 			},
+			Payments: []models.OrderPayment{
+				{StageNo: 1, Amount: 12000000, PaymentMethod: "Transfer Bank", ReceiverName: "Agus Pratama", IsCrossSales: true, Notes: "Cicilan tahap 1 via transfer BCA (dikonfirmasi dari kantor).", BalanceBefore: 47100000, BalanceAfter: 35100000, Latitude: -6.2654, Longitude: 107.5582, PaidAt: now.AddDate(0, 0, -14)},
+				{StageNo: 2, Amount: 8000000, PaymentMethod: "Tunai", ReceiverName: "Budi Santoso", IsCrossSales: false, Notes: "Cicilan tahap 2 dititipkan tunai saat Budi melintas rute Karawang.", BalanceBefore: 35100000, BalanceAfter: 27100000, Latitude: -6.2654, Longitude: 107.5582, PaidAt: now.AddDate(0, 0, -10)},
+			},
 		},
 		{
-			OrderNo: "PO-2026-1202", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
-			OrderDate: thisMonth.AddDate(0, 0, 2), PaymentTermDays: 30, Status: models.OrderApproved,
-			Subtotal: 32600000, TotalHPP: 24925000, EstimatedProfit: 7675000,
+			OrderNo: "PO-SNT-2026-002", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
+			OrderDate: thisMonth.AddDate(0, 0, 2), DueDate: thisMonth.AddDate(0, 0, 32), PaymentTermDays: 30,
+			Status: models.OrderShipped, ShippingStatus: "dikirim", PaymentStatus: "parsial",
+			Subtotal: 32600000, PaidAmount: 15000000, RemainingAmount: 17600000,
+			TotalHPP: 24925000, EstimatedProfit: 7675000,
+			ExpeditionName: "PT Lintas Cargo Nusantara", ExpeditionRef: "LCN-KRW-8821", ExpeditionCost: 1850000,
 			AccurateSyncStatus: "pending", ApprovedBy: &direkturID, ApprovedAt: &now,
-			Latitude: -6.3054, Longitude: 107.3021, Notes: "Siap kirim dari Gudang Karawang",
+			Latitude: -6.3054, Longitude: 107.3021, Notes: "Dalam perjalanan armada Gudang Karawang.",
 			Items: []models.SalesOrderItem{
 				{ProductID: products[1].ID, ProductSKU: products[1].SKU, ProductName: products[1].Name, Unit: products[1].Unit, Qty: 50, UnitPrice: 410000, HPPSnapshot: 315000, LineTotal: 20500000, LineHPP: 15750000},
 				{ProductID: products[2].ID, ProductSKU: products[2].SKU, ProductName: products[2].Name, Unit: products[2].Unit, Qty: 105, UnitPrice: 115238, HPPSnapshot: 87381, LineTotal: 12100000, LineHPP: 9175000},
 			},
+			Payments: []models.OrderPayment{
+				{StageNo: 1, Amount: 15000000, PaymentMethod: "Transfer Bank", ReceiverName: "Agus Pratama", IsCrossSales: false, Notes: "DP pengiriman via Transfer Mandiri.", BalanceBefore: 32600000, BalanceAfter: 17600000, Latitude: -6.3054, Longitude: 107.3021, PaidAt: now.AddDate(0, 0, -4)},
+			},
 		},
 		{
-			OrderNo: "PO-2026-1203", KioskID: kiosks[2].ID, SalesID: dewiID, WarehouseID: warehouses[1].ID,
-			OrderDate: thisMonth.AddDate(0, 0, 4), PaymentTermDays: 14, Status: models.OrderPending,
-			Subtotal: 22150000, TotalHPP: 16900000, EstimatedProfit: 5250000,
+			OrderNo: "PO-SNT-2026-003", KioskID: kiosks[2].ID, SalesID: dewiID, WarehouseID: warehouses[1].ID,
+			OrderDate: thisMonth.AddDate(0, 0, 4), DueDate: thisMonth.AddDate(0, 0, 18), PaymentTermDays: 14,
+			Status: models.OrderPending, ShippingStatus: "menunggu", PaymentStatus: "menunggu",
+			Subtotal: 22150000, PaidAmount: 0, RemainingAmount: 22150000,
+			TotalHPP: 16900000, EstimatedProfit: 5250000,
 			AccurateSyncStatus: "not_synced",
 			Latitude: -6.7063, Longitude: 108.4314, Notes: "Menunggu approval Direktur/Manager",
 			Items: []models.SalesOrderItem{
@@ -109,22 +125,34 @@ func Seed(db *gorm.DB) {
 		},
 		// Previous month (1 month ago) - Rp 196.000.000 omzet, Rp 45.825.000 profit
 		{
-			OrderNo: "PO-2026-1101", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
-			OrderDate: prev1Month, PaymentTermDays: 30, Status: models.OrderCompleted,
-			Subtotal: 196000000, TotalHPP: 150175000, EstimatedProfit: 45825000,
+			OrderNo: "PO-SNT-2026-1101", KioskID: kiosks[0].ID, SalesID: budiID, WarehouseID: warehouses[0].ID,
+			OrderDate: prev1Month, DueDate: prev1Month.AddDate(0, 0, 30), ReceivedAt: &prev1Month, PaymentTermDays: 30,
+			Status: models.OrderCompleted, ShippingStatus: "selesai", PaymentStatus: "lunas",
+			Subtotal: 196000000, PaidAmount: 196000000, RemainingAmount: 0,
+			TotalHPP: 150175000, EstimatedProfit: 45825000,
 			AccurateSONo: "SO.2026.11.0014", AccurateSyncStatus: "synced", AccurateSyncedAt: &prev1Month,
+			Latitude: -6.2833, Longitude: 107.8167,
 			Items: []models.SalesOrderItem{
 				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 250, UnitPrice: 784000, HPPSnapshot: 600700, LineTotal: 196000000, LineHPP: 150175000},
+			},
+			Payments: []models.OrderPayment{
+				{StageNo: 1, Amount: 196000000, PaymentMethod: "Transfer Bank", ReceiverName: "Budi Santoso", IsCrossSales: false, Notes: "Pelunasan penuh via BCA.", BalanceBefore: 196000000, BalanceAfter: 0, Latitude: -6.2833, Longitude: 107.8167, PaidAt: prev1Month.AddDate(0, 0, 12)},
 			},
 		},
 		// 2 months ago - Rp 268.000.000 omzet, Rp 62.400.000 profit
 		{
-			OrderNo: "PO-2026-1001", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
-			OrderDate: prev2Month, PaymentTermDays: 30, Status: models.OrderCompleted,
-			Subtotal: 268000000, TotalHPP: 205600000, EstimatedProfit: 62400000,
+			OrderNo: "PO-SNT-2026-1001", KioskID: kiosks[1].ID, SalesID: agusID, WarehouseID: warehouses[0].ID,
+			OrderDate: prev2Month, DueDate: prev2Month.AddDate(0, 0, 30), ReceivedAt: &prev2Month, PaymentTermDays: 30,
+			Status: models.OrderCompleted, ShippingStatus: "selesai", PaymentStatus: "lunas",
+			Subtotal: 268000000, PaidAmount: 268000000, RemainingAmount: 0,
+			TotalHPP: 205600000, EstimatedProfit: 62400000,
 			AccurateSONo: "SO.2026.10.0008", AccurateSyncStatus: "synced", AccurateSyncedAt: &prev2Month,
+			Latitude: -6.3054, Longitude: 107.3021,
 			Items: []models.SalesOrderItem{
 				{ProductID: products[0].ID, ProductSKU: products[0].SKU, ProductName: products[0].Name, Unit: products[0].Unit, Qty: 340, UnitPrice: 788235, HPPSnapshot: 604706, LineTotal: 268000000, LineHPP: 205600000},
+			},
+			Payments: []models.OrderPayment{
+				{StageNo: 1, Amount: 268000000, PaymentMethod: "Transfer Bank", ReceiverName: "Agus Pratama", IsCrossSales: false, Notes: "Pelunasan penuh.", BalanceBefore: 268000000, BalanceAfter: 0, Latitude: -6.3054, Longitude: 107.3021, PaidAt: prev2Month.AddDate(0, 0, 10)},
 			},
 		},
 	}

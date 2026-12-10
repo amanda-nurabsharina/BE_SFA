@@ -29,7 +29,7 @@ func setupTestRouter(t *testing.T) (*gin.Engine, *gorm.DB, string) {
 	}
 	if err := db.AutoMigrate(
 		&models.User{}, &models.Warehouse{}, &models.Product{}, &models.Kiosk{},
-		&models.Vendor{}, &models.SalesOrder{}, &models.SalesOrderItem{},
+		&models.Vendor{}, &models.SalesOrder{}, &models.SalesOrderItem{}, &models.OrderPayment{},
 		&models.InvoiceAR{}, &models.CashCollection{}, &models.PayableAP{},
 		&models.SalesVisit{}, &models.AccurateConfig{}, &models.AccurateSyncLog{},
 		&models.AuditLog{}, &models.AppRelease{},
